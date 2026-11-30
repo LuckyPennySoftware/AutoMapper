@@ -22,7 +22,7 @@ function Exec
     }
 }
 
-$artifacts = ".\artifacts"
+$artifacts = Join-Path "." "artifacts"
 
 if(Test-Path $artifacts) { Remove-Item $artifacts -Force -Recurse }
 
