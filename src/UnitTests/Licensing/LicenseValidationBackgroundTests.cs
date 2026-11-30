@@ -27,7 +27,7 @@ public class LicenseValidationBackgroundTests
 
         // The constructor returned without blocking on validation. The license log should
         // arrive shortly, on a thread other than the one that built the configuration.
-        provider.LicenseLogged.Wait(TimeSpan.FromSeconds(5)).ShouldBeTrue();
+        provider.LicenseLogged.Wait(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken).ShouldBeTrue();
         provider.LoggingThreadId.ShouldNotBe(constructingThreadId);
     }
 
