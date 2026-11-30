@@ -14,14 +14,14 @@ public class DatabaseFixture : IAsyncLifetime
 {
     private MsSqlContainer _msSqlContainer;
 
-    async Task IAsyncLifetime.DisposeAsync()
+    async ValueTask IAsyncDisposable.DisposeAsync()
     {
         await _msSqlContainer.DisposeAsync();
     }
 
     public string GetConnectionString() => _msSqlContainer.GetConnectionString();
 
-    async Task IAsyncLifetime.InitializeAsync()
+    async ValueTask IAsyncLifetime.InitializeAsync()
     {
         _msSqlContainer = new MsSqlBuilder().Build();
 
@@ -42,9 +42,9 @@ public abstract class IntegrationTest<TDbContextFixture> : AutoMapperSpecBase, I
 
     protected TDbContextFixture Fixture { get; private set; }
 
-    Task IAsyncLifetime.DisposeAsync() => Task.CompletedTask;
+    ValueTask IAsyncDisposable.DisposeAsync() => ValueTask.CompletedTask;
 
-    async Task IAsyncLifetime.InitializeAsync()
+    async ValueTask IAsyncLifetime.InitializeAsync()
     {
         var connectionString = _databaseFixture.GetConnectionString();
 

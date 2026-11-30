@@ -47,7 +47,7 @@ public class MultiThreadingIssues
 
         for(int i = 0; i < threadCount; i++)
         {
-            Task.Factory.StartNew(doMapping).ContinueWith(
+            Task.Factory.StartNew(doMapping, TestContext.Current.CancellationToken).ContinueWith(
                 a =>
                 {
                     if(Interlocked.Increment(ref _done) == threadCount)
@@ -55,7 +55,7 @@ public class MultiThreadingIssues
                         _allDone.Set();
                     }
 
-                });
+                }, TestContext.Current.CancellationToken);
         }
 
         _allDone.WaitOne(TimeSpan.FromSeconds(10));
