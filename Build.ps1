@@ -35,7 +35,7 @@ else {
     $solution = "./AutoMapper.slnx"
 }
 
-exec { & dotnet test $solution --configuration Release --results-directory $artifacts --logger trx -- RunConfiguration.TreatNoTestsAsError=true }
+exec { & dotnet test --solution $solution --configuration Release --results-directory $artifacts --report-trx --no-artifact-post-processing }
 
 # Only pack AutoMapper project on Windows runners in GitHub Actions
 if ($env:GITHUB_ACTIONS -eq 'true' -and $env:RUNNER_OS -eq 'Windows') {
