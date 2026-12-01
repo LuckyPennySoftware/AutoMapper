@@ -409,3 +409,98 @@ public class CycleCheckTypeMapsPathInliningReversed : AutoMapperSpecBase
         lineMap.PropertyMaps.Single(m => m.DestinationMember.Name == nameof(LineDestination.Services)).Inline.ShouldBeFalse();
     }
 }
+
+public class CycleCheckKeepsAncestorOnPathAfterReentry : AutoMapperSpecBase
+{
+    // Node -> Other -> Node is a cycle. While the plan for Node is built, recursing through Other.Node
+    // re-enters Node, which is already on the path. If that re-entrant frame removes Node from the path,
+    // Other's remaining members are evaluated one level too shallow and Other.Leaf stays inlined.
+    class Leaf { public int Value { get; set; } }
+    class Node { public Other Other { get; set; } public Node Self { get; set; } }
+    class Other { public Node Node { get; set; } public Leaf Leaf { get; set; } }
+    class LeafDto { public int Value { get; set; } }
+    class NodeDto { public OtherDto Other { get; set; } public NodeDto Self { get; set; } }
+    class OtherDto { public NodeDto Node { get; set; } public LeafDto Leaf { get; set; } }
+
+    protected override MapperConfiguration CreateConfiguration() => new(cfg =>
+    {
+        cfg.CreateMap<Leaf, LeafDto>();
+        cfg.CreateMap<Other, OtherDto>();
+        cfg.CreateMap<Node, NodeDto>();
+    });
+
+    [Fact]
+    public void Should_not_inline_member_below_max_depth() =>
+        FindTypeMapFor<Other, OtherDto>().PropertyMaps.Single(m => m.DestinationMember.Name == nameof(OtherDto.Leaf)).Inline.ShouldBeFalse();
+}
+
+public class CycleCheckKeepsAncestorOnPathAfterReentryAnyRegistrationOrder
+{
+    class Leaf { public int Value { get; set; } }
+    class Node { public Other Other { get; set; } public Node Self { get; set; } }
+    class Other { public Node Node { get; set; } public Leaf Leaf { get; set; } }
+    class LeafDto { public int Value { get; set; } }
+    class NodeDto { public OtherDto Other { get; set; } public NodeDto Self { get; set; } }
+    class OtherDto { public NodeDto Node { get; set; } public LeafDto Leaf { get; set; } }
+
+    public static TheoryData<string> RegistrationOrders => new() { "LON", "LNO", "OLN", "ONL", "NLO", "NOL" };
+
+    [Theory]
+    [MemberData(nameof(RegistrationOrders))]
+    public void Inlining_should_not_depend_on_registration_order(string order)
+    {
+        var config = new MapperConfiguration(cfg =>
+        {
+            foreach (var map in order)
+            {
+                switch (map)
+                {
+                    case 'L': cfg.CreateMap<Leaf, LeafDto>(); break;
+                    case 'O': cfg.CreateMap<Other, OtherDto>(); break;
+                    case 'N': cfg.CreateMap<Node, NodeDto>(); break;
+                }
+            }
+        });
+        config.AssertConfigurationIsValid();
+        config.FindTypeMapFor<Other, OtherDto>().PropertyMaps.Single(m => m.DestinationMember.Name == nameof(OtherDto.Leaf)).Inline.ShouldBeFalse();
+    }
+}
+
+public class CycleCheckPreservesReferencesForEveryMapInCycle : AutoMapperSpecBase
+{
+    class A { public B B { get; set; } }
+    class B { public A A { get; set; } }
+    class ADto { public BDto B { get; set; } }
+    class BDto { public ADto A { get; set; } }
+
+    protected override MapperConfiguration CreateConfiguration() => new(cfg =>
+    {
+        cfg.CreateMap<A, ADto>();
+        cfg.CreateMap<B, BDto>();
+    });
+
+    [Fact]
+    public void Should_preserve_references_on_both_maps()
+    {
+        FindTypeMapFor<A, ADto>().PreserveReferences.ShouldBeTrue();
+        FindTypeMapFor<B, BDto>().PreserveReferences.ShouldBeTrue();
+    }
+
+    [Fact]
+    public void Should_keep_identity_when_mapping_from_first_map()
+    {
+        var a = new A();
+        a.B = new B { A = a };
+        var result = Mapper.Map<ADto>(a);
+        result.B.A.ShouldBeSameAs(result);
+    }
+
+    [Fact]
+    public void Should_keep_identity_when_mapping_from_second_map()
+    {
+        var b = new B();
+        b.A = new A { B = b };
+        var result = Mapper.Map<BDto>(b);
+        result.A.B.ShouldBeSameAs(result);
+    }
+}
