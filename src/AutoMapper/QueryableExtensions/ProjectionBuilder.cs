@@ -126,8 +126,12 @@ public sealed class ProjectionBuilder : IProjectionBuilder
                             propertiesProjections.Add(Bind(propertyMap.DestinationMember, propertyProjection));
                         }
                     }
-                    catch (Exception e) when (e is not AutoMapperConfigurationException)
+                    catch (Exception e)
                     {
+                        if (e is AutoMapperConfigurationException)
+                        {
+                            throw;
+                        }
                         throw new AutoMapperMappingException("Error building queryable mapping strategy.", e, propertyMap);
                     }
                 }
@@ -230,8 +234,12 @@ public sealed class ProjectionBuilder : IProjectionBuilder
                         {
                             return TryProjectMember(map, map.DefaultValue(null)) ?? Default(map.DestinationType);
                         }
-                        catch (Exception e) when (e is not AutoMapperConfigurationException)
+                        catch (Exception e)
                         {
+                            if (e is AutoMapperConfigurationException)
+                            {
+                                throw;
+                            }
                             throw new AutoMapperMappingException("Error building constructor projection strategy.", e, map);
                         }
                     })),
