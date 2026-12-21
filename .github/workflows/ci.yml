@@ -50,6 +50,34 @@ jobs:
         name: test-results-Linux
         path: artifacts/**/*.trx
         if-no-files-found: ignore
+  build-windows-arm64:
+    needs: build
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+    runs-on: windows-11-arm
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4.2.0
+        with:
+          fetch-depth: 0
+      - name: Setup dotnet
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+      - name: Build and Test
+        run: ./Build.ps1
+        shell: pwsh
+      - name: Upload Test Results
+        uses: actions/upload-artifact@v4
+        if: success() || failure()
+        with:
+          name: test-results-Windows-ARM64
+          path: artifacts/**/*.trx
+          if-no-files-found: ignore
   build-windows:
     needs: build
     # id-token:write is required only for the main-only Azure OIDC login used to
