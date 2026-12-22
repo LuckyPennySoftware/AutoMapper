@@ -120,10 +120,15 @@ internal class LicenseValidator
         }
         else
         {
-            _logger.LogInformation("You have a valid license key for the Lucky Penny software {type} {edition} edition. The license expires on {licenseExpiration}.",
+            var termEndUtc = (license.TermEndDate ?? license.ExpirationDate.Value).UtcDateTime;
+            var validThrough = termEndUtc.TimeOfDay == TimeSpan.Zero
+                ? termEndUtc.Date.AddDays(-1)
+                : termEndUtc.Date;
+            _logger.LogInformation(
+                "You have a valid license key for the Lucky Penny software {type} {edition} edition. The license is valid through {licenseExpiration:yyyy-MM-dd}.",
                 license.ProductType,
                 license.Edition,
-                termEnd);
+                validThrough);
         }
     }
 }

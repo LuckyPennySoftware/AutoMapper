@@ -337,4 +337,48 @@ public class LicenseValidatorTests
 
         provider.Collector.GetSnapshot().ShouldBeEmpty();
     }
+
+    [Fact]
+    public void Should_log_unambiguous_valid_through_date_for_midnight_utc_expiration()
+    {
+        var termEnd = new DateTimeOffset(DateTime.UtcNow.Year + 1, 7, 1, 0, 0, 0, TimeSpan.Zero);
+        var expectedValidThrough = termEnd.AddDays(-1).ToString("yyyy-MM-dd");
+        var license = new License(
+            new Claim("account_id", Guid.NewGuid().ToString()),
+            new Claim("customer_id", Guid.NewGuid().ToString()),
+            new Claim("sub_id", Guid.NewGuid().ToString()),
+            new Claim("iat", DateTimeOffset.UtcNow.AddDays(-1).ToUnixTimeSeconds().ToString()),
+            new Claim("exp", termEnd.AddDays(30).ToUnixTimeSeconds().ToString()),
+            new Claim("term_end", termEnd.ToUnixTimeSeconds().ToString()),
+            new Claim("edition", nameof(Edition.Professional)),
+            new Claim("type", nameof(AutoMapper.Licensing.ProductType.AutoMapper)));
+
+        var logMessages = Validate(license);
+
+        logMessages.ShouldContain(log =>
+            log.Level == LogLevel.Information &&
+            log.Message.Contains($"The license is valid through {expectedValidThrough}."));
+    }
+
+    [Fact]
+    public void Should_log_unambiguous_valid_through_date_for_end_of_day_expiration()
+    {
+        var termEnd = new DateTimeOffset(DateTime.UtcNow.Year + 1, 6, 30, 23, 59, 59, TimeSpan.Zero);
+        var expectedValidThrough = termEnd.ToString("yyyy-MM-dd");
+        var license = new License(
+            new Claim("account_id", Guid.NewGuid().ToString()),
+            new Claim("customer_id", Guid.NewGuid().ToString()),
+            new Claim("sub_id", Guid.NewGuid().ToString()),
+            new Claim("iat", DateTimeOffset.UtcNow.AddDays(-1).ToUnixTimeSeconds().ToString()),
+            new Claim("exp", termEnd.AddDays(30).ToUnixTimeSeconds().ToString()),
+            new Claim("term_end", termEnd.ToUnixTimeSeconds().ToString()),
+            new Claim("edition", nameof(Edition.Professional)),
+            new Claim("type", nameof(AutoMapper.Licensing.ProductType.AutoMapper)));
+
+        var logMessages = Validate(license);
+
+        logMessages.ShouldContain(log =>
+            log.Level == LogLevel.Information &&
+            log.Message.Contains($"The license is valid through {expectedValidThrough}."));
+    }
 }
